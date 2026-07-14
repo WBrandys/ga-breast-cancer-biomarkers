@@ -6,9 +6,6 @@ RNA-sequencing measures the activity of approximately 60 000 human genes per sam
 
 This project uses a Genetic Algorithm (GA), implemented from scratch as a eature selector that searches for gene panels which classify tumour vs normal breast tissue with high accuracy while remaining biologically interpretable.
 
-
-**Result:** balanced accuracy **0.9982** on the held-out test set using only **264 genes** (out of 5000 highly variable genes), outperforming a full-feature Logistic Regression baseline (0.9823) with 19x fewer features.
-
 ---
 
 ## Data
@@ -26,11 +23,33 @@ Three input files are expected:
 
 ## Pipeline overview
 
-1. **Preprocessing**, keep protein-coding genes; remove low-expression; log(1+x) transform; select top 5000 highly variable genes.
-2. **Genetic Algorithm**,chromosome = binary vector of length 5,000; fitness = balanced_accuracy − α*sparsity; tournament selection, one-point crossover, mutation, elitism, sparse initialisation.
-3. **Cross-validation**, 3-fold stratified CV inside fitness function.
-4. **Baseline comparison**, Logistic Regression, SVM, Random Forest tuned via `GridSearchCV` on all 5000 features.
-5. **Biological interpretation** consensus genes across GA and ML methods, cross-referenced with known breast cancer biomarkers.
+1. **Train-test split:** divide the samples into stratified training and test sets using a 70:30 split (851 training and 366 test samples).
+2. **Preprocessing:**  keep protein-coding genes; low-expression filter; normalize expression values to counts per million (CPM); log1p transformation; select top 5000 HVGs.
+3. **Genetic Algorithm:** chromosome= binary vector of length 5000; Fitness combines cross-validated balanced accuracy with a penalty for the proportion of selected genes. The GA uses tournament selection, one-point crossover, bit-flip mutation, elitism and sparse initialization.
+4. **Cross-validation:** 3-fold stratified CV inside fitness function.
+5. **Baseline comparison:** tune Logistic Regression, linear SVM and Random Forest baselines using 5-fold stratified GridSearchCV on all 5000 feature training set and evaluate all final models on the same independent test set.
+6. **Biological interpretation:** compare GA-selected genes with the 100 most important features from each baseline model and identify genes shared across multiple panels.
+
+---
+
+## Test-set results
+
+| Method | Number of genes | Balanced accuracy | AUC |
+|---|---:|---:|---:|
+| Logistic Regression baseline | 5000 | 0.9838 | 0.9998 |
+| GA-Logistic Regression | 252 | 0.9823 | 0.9997 |
+| Linear SVM baseline | 5000 | 0.9970 | 0.9999 |
+| GA-SVM | 276 | 0.9955 | 0.9993 |
+| Random Forest baseline | 5000 | 0.9676 | 0.9993 |
+| GA-Random Forest | 324 | 0.9544 | 0.9997 |
+
+The best-performing GA-selected panel was while using SVM. It reduced the feature count from 5000 to 276 genes, an approximately eighteen-fold reduction, while balanced accuracy decreased by only 0.0015 on the independent test set.
+
+---
+
+## Biological interpretation
+
+`CLEC3B`, `COL10A1`, `SEMA6B` and `ALDH3A1` each appeared in four of the six analysed gene sets, indicating partial agreement between the GA-selected panels and baseline feature-importance rankings. No gene was shared by all six gene sets.
 
 ---
 
